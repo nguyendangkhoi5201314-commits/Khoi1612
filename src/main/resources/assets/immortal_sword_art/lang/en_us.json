@@ -1,0 +1,23 @@
+{
+  "itemGroup.immortal_sword_art.xianxia_tab": "Immortal Sword Art",
+  "item.immortal_sword_art.spirit_stone": "Celestial Spirit Stone",
+  "item.immortal_sword_art.ancient_immortal_sword": "Ancient Immortal Sword",
+  "item.immortal_sword_art.celestial_jade_sword": "Celestial Jade Sword",
+  "item.immortal_sword_art.dragon_emperor_sword": "Dragon Emperor Sword",
+  "item.immortal_sword_art.phoenix_spirit_sword": "Phoenix Spirit Sword",
+  "item.immortal_sword_art.frost_spirit_sword": "Frost Spirit Sword",
+  "item.immortal_sword_art.void_sword": "Void Sword",
+  "item.immortal_sword_art.heavenly_thunder_sword": "Heavenly Thunder Sword",
+  "item.immortal_sword_art.nine_star_flying_sword": "Nine-Star Flying Sword",
+  "key.categories.immortal_sword_art": "Xianxia: Immortal Sword Art",
+  "key.immortal_sword_art.toggle_summon": "Summon / Dismiss Flying Swords",
+  "key.immortal_sword_art.toggle_riding": "Mount / Dismount Flying Sword",
+  "key.immortal_sword_art.cycle_formation": "Cycle Sword Formation",
+  "key.immortal_sword_art.cycle_count": "Cycle Floating Sword Count (1/2/4/6/8)",
+  "key.immortal_sword_art.skill_qi_slash": "Sword Qi (+Sneak: Sword Slash)",
+  "key.immortal_sword_art.skill_formation": "Flying Sword Formation Strike",
+  "key.immortal_sword_art.skill_shield_domain": "Sword Shield (+Sneak: Sword Domain)",
+  "key.immortal_sword_art.skill_rain_rift": "Sword Rain (+Sneak: Spatial Rift)",
+  "key.immortal_sword_art.instant_step": "Instant Sword Movement (Dash)",
+  "key.immortal_sword_art.open_config": "Open Cultivation Settings"
+}

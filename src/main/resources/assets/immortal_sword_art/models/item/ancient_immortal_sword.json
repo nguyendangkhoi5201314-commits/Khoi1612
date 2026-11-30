@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "immortal_sword_art:item/ancient_immortal_sword"
+  }
+}

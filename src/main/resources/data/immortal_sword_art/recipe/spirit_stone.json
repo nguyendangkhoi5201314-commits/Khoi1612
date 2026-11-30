@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "ADA",
+    " A "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "D": "minecraft:lapis_lazuli"
+  },
+  "result": {
+    "id": "immortal_sword_art:spirit_stone",
+    "count": 4
+  }
+}

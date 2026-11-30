@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "immortal_sword_art",
+  "version": "${version}",
+  "name": "Xianxia Cultivation: Immortal Sword Art",
+  "description": "Cultivate the Dao of the Flying Sword. Summon orbiting 3D Chinese immortal swords, ride swords through the heavens, command sword formations, and unleash celestial sword arts.",
+  "authors": [
+    "Xianxia Cultivation Studio"
+  ],
+  "contact": {
+    "homepage": "https://example.com/immortal-sword-art",
+    "sources": "https://example.com/immortal-sword-art"
+  },
+  "license": "MIT",
+  "icon": "assets/immortal_sword_art/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.xianxia.immortalsword.ImmortalSwordMod"
+    ],
+    "client": [
+      "com.xianxia.immortalsword.client.ImmortalSwordClientMod"
+    ]
+  },
+  "mixins": [
+    "immortal_sword_art.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

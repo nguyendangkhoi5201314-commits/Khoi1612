@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  S",
+    " C ",
+    "I  "
+  ],
+  "key": {
+    "S": "immortal_sword_art:spirit_stone",
+    "C": "minecraft:emerald",
+    "I": "minecraft:diamond_sword"
+  },
+  "result": {
+    "id": "immortal_sword_art:celestial_jade_sword",
+    "count": 1
+  }
+}

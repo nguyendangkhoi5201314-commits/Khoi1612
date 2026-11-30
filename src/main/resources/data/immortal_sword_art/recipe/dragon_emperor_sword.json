@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  S",
+    " C ",
+    "I  "
+  ],
+  "key": {
+    "S": "immortal_sword_art:spirit_stone",
+    "C": "minecraft:blaze_rod",
+    "I": "minecraft:diamond_sword"
+  },
+  "result": {
+    "id": "immortal_sword_art:dragon_emperor_sword",
+    "count": 1
+  }
+}
