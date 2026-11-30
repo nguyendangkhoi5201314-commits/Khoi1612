@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -56,11 +55,9 @@ public class CultivationManager {
             CultivationData data = getServerData(player.getUUID());
             data.tickTimers();
 
-            // Passive Spiritual Qi regeneration
             float regen = data.isSwordDomainActive() ? 0.55f : 0.25f;
             data.regenerateQi(regen);
 
-            // Sword Riding upkeep
             if (data.isSwordRiding()) {
                 player.fallDistance = 0.0f;
                 if (!player.isCreative() && !player.isSpectator()) {
@@ -74,17 +71,14 @@ public class CultivationManager {
                 }
             }
 
-            // Sword Shield active barrier logic (deflects projectiles & pushes hostiles)
             if (data.isSwordShieldActive()) {
                 tickSwordShield(player, data, tickCount);
             }
 
-            // Sword Domain active aura logic (12-block radius spiritual suppression & auto-slashes)
             if (data.isSwordDomainActive()) {
                 tickSwordDomain(player, data, tickCount);
             }
 
-            // Periodic sync every 10 ticks for Qi/flight orientation, or immediate sync when state changes
             if (data.isDirty() || (tickCount % 10 == 0 && (data.areSwordsSummoned() || data.isSwordRiding() || data.getSpiritualQi() < data.getMaxSpiritualQi()))) {
                 ModNetworking.syncToTrackingAndSelf(player, data);
                 data.clearDirty();
@@ -93,7 +87,7 @@ public class CultivationManager {
     }
 
     private static void tickSwordShield(ServerPlayer player, CultivationData data, int tick) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         AABB box = player.getBoundingBox().inflate(2.8);
 
         for (Projectile proj : level.getEntitiesOfClass(Projectile.class, box, p -> p.getOwner() != player)) {
@@ -107,14 +101,14 @@ public class CultivationManager {
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e instanceof Enemy)) {
                 Vec3 push = target.position().subtract(player.position()).normalize().scale(0.65);
                 target.push(push.x, 0.2, push.z);
-                target.hurt(level.damageSources().magic(), data.getActiveSword().getBaseDamage() * 0.35f);
+                target.hurtServer(level, level.damageSources().magic(), data.getActiveSword().getBaseDamage() * 0.35f);
             }
         }
     }
 
     private static void tickSwordDomain(ServerPlayer player, CultivationData data, int tick) {
         if (tick % 15 != 0) return;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         AABB domainBox = player.getBoundingBox().inflate(12.0);
         List<LivingEntity> enemies = level.getEntitiesOfClass(
             LivingEntity.class, domainBox, e -> e != player && e.isAlive() && e instanceof Enemy
@@ -123,8 +117,8 @@ public class CultivationManager {
         int strikes = 0;
         for (LivingEntity enemy : enemies) {
             if (strikes >= 3) break;
-            enemy.hurt(level.damageSources().magic(), data.getActiveSword().getBaseDamage() * 0.6f);
-            enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1, false, false));
+            enemy.hurtServer(level, level.damageSources().magic(), data.getActiveSword().getBaseDamage() * 0.6f);
+            enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 1, false, false));
             strikes++;
         }
         if (strikes > 0) {
@@ -139,7 +133,7 @@ public class CultivationManager {
             data.setSwordRiding(false);
         }
         data.setSwordsSummoned(next);
-        player.serverLevel().playSound(
+        player.level().playSound(
             null, player.blockPosition(),
             next ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
             SoundSource.PLAYERS, 0.65f, next ? 1.55f : 1.25f
@@ -170,7 +164,7 @@ public class CultivationManager {
             player.push(0.0, 0.45, 0.0);
             player.hurtMarked = true;
         }
-        player.serverLevel().playSound(
+        player.level().playSound(
             null, player.blockPosition(),
             SoundEvents.ENDER_DRAGON_FLAP,
             SoundSource.PLAYERS, 0.7f, next ? 1.7f : 1.1f
@@ -186,7 +180,7 @@ public class CultivationManager {
     public static void handleCycleFormation(ServerPlayer player) {
         CultivationData data = getServerData(player.getUUID());
         data.setFormation(data.getFormation().next());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_CLUSTER_STEP, SoundSource.PLAYERS, 0.8f, 1.5f);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_CLUSTER_STEP, SoundSource.PLAYERS, 0.8f, 1.5f);
         player.displayClientMessage(
             Component.literal("Formation: " + data.getFormation().getDisplayName()).withColor(data.getActiveSword().getSecondaryColor()),
             true
@@ -197,7 +191,7 @@ public class CultivationManager {
     public static void handleCycleCount(ServerPlayer player) {
         CultivationData data = getServerData(player.getUUID());
         data.cycleSwordCount(ModConfig.get().maxFloatingSwords);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7f, 1.4f);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7f, 1.4f);
         player.displayClientMessage(
             Component.literal("Floating Swords: " + data.getSwordCount()).withColor(data.getActiveSword().getPrimaryColor()),
             true
@@ -229,7 +223,7 @@ public class CultivationManager {
             data.setSwordsSummoned(true);
         }
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         SwordType sword = data.getActiveSword();
         Vec3 look = player.getLookAngle().normalize();
         Vec3 eyePos = player.getEyePosition();

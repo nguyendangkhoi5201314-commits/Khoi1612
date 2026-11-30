@@ -2,7 +2,6 @@ package com.xianxia.immortalsword.entity;
 
 import com.xianxia.immortalsword.cultivation.SkillType;
 import com.xianxia.immortalsword.cultivation.SwordType;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -14,6 +13,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -102,16 +103,15 @@ public class SwordProjectileEntity extends Projectile {
             AABB box = getBoundingBox().inflate(inflate);
             for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box, e -> e != getOwner() && e.isAlive())) {
                 if (skill == SkillType.SPATIAL_RIFT) {
-                    // Spatial Rift pulls entities inward and slices every 10 ticks
                     Vec3 pull = position().subtract(target.position()).normalize().scale(0.28);
                     target.push(pull.x, 0.08, pull.z);
                     if (lifeTicks % 10 == 0) {
-                        target.hurt(serverLevel.damageSources().magic(), damage * 0.45f);
+                        target.hurtServer(serverLevel, serverLevel.damageSources().magic(), damage * 0.45f);
                     }
                 } else if (hitEntities.add(target.getUUID())) {
-                    target.hurt(serverLevel.damageSources().magic(), damage);
+                    target.hurtServer(serverLevel, serverLevel.damageSources().magic(), damage);
                     if (getSwordType() == SwordType.FROST_SPIRIT) {
-                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
+                        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
                     }
                 }
             }
@@ -119,14 +119,14 @@ public class SwordProjectileEntity extends Projectile {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.lifeTicks = tag.getInt("Life");
-        this.damage = tag.getFloat("Damage");
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.lifeTicks = input.getIntOr("Life", 0);
+        this.damage = input.getFloatOr("Damage", 10.0f);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("Life", this.lifeTicks);
-        tag.putFloat("Damage", this.damage);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("Life", this.lifeTicks);
+        output.putFloat("Damage", this.damage);
     }
 }

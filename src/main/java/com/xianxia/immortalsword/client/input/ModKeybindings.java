@@ -1,6 +1,7 @@
 package com.xianxia.immortalsword.client.input;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.xianxia.immortalsword.ImmortalSwordMod;
 import com.xianxia.immortalsword.client.gui.CultivationConfigScreen;
 import com.xianxia.immortalsword.cultivation.CultivationData;
 import com.xianxia.immortalsword.cultivation.CultivationManager;
@@ -14,7 +15,8 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
 public class ModKeybindings {
-    private static final String CATEGORY = "key.categories.immortal_sword_art";
+    private static final KeyMapping.Category CATEGORY =
+        KeyMapping.Category.register(ImmortalSwordMod.id("main"));
 
     public static KeyMapping KEY_TOGGLE_SUMMON;
     public static KeyMapping KEY_TOGGLE_RIDING;
@@ -94,7 +96,6 @@ public class ModKeybindings {
         }
 
         while (KEY_SKILL_QI_SLASH.consumeClick()) {
-            // Sneak + Z unleashes wide crescent Sword Slash; Z fires fast Sword Qi
             SkillType skill = client.player.isShiftKeyDown() ? SkillType.SWORD_SLASH : SkillType.SWORD_QI;
             ClientPlayNetworking.send(new SwordActionC2SPayload(
                 SwordActionC2SPayload.ActionType.CAST_SKILL, skill.ordinal(), 0.0f, 0.0f
@@ -108,7 +109,6 @@ public class ModKeybindings {
         }
 
         while (KEY_SKILL_SHIELD_DOMAIN.consumeClick()) {
-            // Sneak + C expands Sword Domain; C deploys Sword Shield
             SkillType skill = client.player.isShiftKeyDown() ? SkillType.SWORD_DOMAIN : SkillType.SWORD_SHIELD;
             ClientPlayNetworking.send(new SwordActionC2SPayload(
                 SwordActionC2SPayload.ActionType.CAST_SKILL, skill.ordinal(), 0.0f, 0.0f
@@ -116,7 +116,6 @@ public class ModKeybindings {
         }
 
         while (KEY_SKILL_RAIN_RIFT.consumeClick()) {
-            // Sneak + B tears open Spatial Rift; B summons Sword Rain
             SkillType skill = client.player.isShiftKeyDown() ? SkillType.SPATIAL_RIFT : SkillType.SWORD_RAIN;
             ClientPlayNetworking.send(new SwordActionC2SPayload(
                 SwordActionC2SPayload.ActionType.CAST_SKILL, skill.ordinal(), 0.0f, 0.0f
@@ -129,7 +128,6 @@ public class ModKeybindings {
             ));
         }
 
-        // Sync flight roll/pitch to server every 4 ticks when riding sword so remote players see smooth tilting
         CultivationData data = CultivationManager.getClientData(client.player.getUUID(), true);
         if (data.isSwordRiding() && (++flightSyncTicker % 4 == 0)) {
             ClientPlayNetworking.send(new SwordActionC2SPayload(

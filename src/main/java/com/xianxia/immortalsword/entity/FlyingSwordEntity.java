@@ -1,7 +1,6 @@
 package com.xianxia.immortalsword.entity;
 
 import com.xianxia.immortalsword.cultivation.SwordType;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,6 +14,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,7 +43,6 @@ public class FlyingSwordEntity extends Entity {
     private int maxLifetime = 110;
     private Vec3 rainTarget = Vec3.ZERO;
 
-    // Fixed-capacity trail history for smooth ribbon rendering without GC churn
     public final Deque<Vec3> clientTrail = new ArrayDeque<>(14);
 
     public FlyingSwordEntity(EntityType<? extends FlyingSwordEntity> type, Level level) {
@@ -108,9 +108,6 @@ public class FlyingSwordEntity extends Entity {
                 clientTrail.pollFirst();
             }
             clientTrail.addLast(this.position());
-        }
-
-        if (level().isClientSide()) {
             Vec3 vel = getDeltaMovement();
             if (vel.lengthSqr() > 1.0E-4) {
                 updateOrientationFromVelocity(vel);
@@ -148,9 +145,9 @@ public class FlyingSwordEntity extends Entity {
                 AABB hitBox = new AABB(position(), position()).inflate(2.2);
                 SwordType sword = getSwordType();
                 for (LivingEntity e : serverLevel.getEntitiesOfClass(LivingEntity.class, hitBox, ent -> ent != owner && ent.isAlive())) {
-                    e.hurt(serverLevel.damageSources().playerAttack(owner), sword.getBaseDamage() * 0.85f);
+                    e.hurtServer(serverLevel, serverLevel.damageSources().playerAttack(owner), sword.getBaseDamage() * 0.85f);
                     if (sword == SwordType.FROST_SPIRIT) {
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2));
+                        e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 2));
                     }
                 }
                 serverLevel.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.25f, 1.9f);
@@ -162,7 +159,6 @@ public class FlyingSwordEntity extends Entity {
     private void tickCombatSword(Player owner) {
         Entity target = targetEntityId >= 0 ? level().getEntity(targetEntityId) : null;
         if (!(target instanceof LivingEntity living) || !living.isAlive()) {
-            // Forward lance strike then recall
             if (ageTicks < 28) {
                 Vec3 forward = owner.getLookAngle().normalize().scale(1.45);
                 setDeltaMovement(forward);
@@ -176,7 +172,6 @@ public class FlyingSwordEntity extends Entity {
         }
 
         if (ageTicks < 35) {
-            // Phase 1: Rapidly circle around the enemy target
             double orbitAngle = (ageTicks * 0.38) + ((Math.PI * 2.0 * formationIndex) / formationTotal);
             double radius = 2.4;
             Vec3 desired = living.position().add(
@@ -189,7 +184,6 @@ public class FlyingSwordEntity extends Entity {
             updateOrientationFromVelocity(step);
             setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
         } else if (ageTicks < 68) {
-            // Phase 2: Converging piercing strikes through target
             Vec3 targetCenter = living.position().add(0, living.getBbHeight() * 0.5, 0);
             Vec3 toTarget = targetCenter.subtract(position());
             double dist = toTarget.length();
@@ -226,9 +220,9 @@ public class FlyingSwordEntity extends Entity {
         SwordType sword = getSwordType();
         AABB box = getBoundingBox().inflate(radius);
         for (LivingEntity hit : serverLevel.getEntitiesOfClass(LivingEntity.class, box, e -> e != owner && e.isAlive())) {
-            hit.hurt(serverLevel.damageSources().playerAttack(owner), sword.getBaseDamage());
+            hit.hurtServer(serverLevel, serverLevel.damageSources().playerAttack(owner), sword.getBaseDamage());
             if (sword == SwordType.FROST_SPIRIT) {
-                hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                hit.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1));
             }
         }
     }
@@ -242,14 +236,14 @@ public class FlyingSwordEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.ageTicks = tag.getInt("Age");
-        setSwordType(SwordType.byOrdinal(tag.getInt("SwordType")));
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.ageTicks = input.getIntOr("Age", 0);
+        setSwordType(SwordType.byOrdinal(input.getIntOr("SwordType", 0)));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("Age", this.ageTicks);
-        tag.putInt("SwordType", getSwordType().ordinal());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("Age", this.ageTicks);
+        output.putInt("SwordType", getSwordType().ordinal());
     }
 }

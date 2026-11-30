@@ -1,7 +1,6 @@
 package com.xianxia.immortalsword.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.xianxia.immortalsword.ImmortalSwordMod;
 import com.xianxia.immortalsword.config.ModConfig;
@@ -13,118 +12,107 @@ import com.xianxia.immortalsword.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 
-public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, PlayerModel> {
-    private static final ResourceLocation DOMAIN_CIRCLE_TEX =
+public class CultivationRenderFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
+    private static final Identifier DOMAIN_CIRCLE_TEX =
         ImmortalSwordMod.id("textures/entity/sword_domain_circle.png");
 
-    private final ItemRenderer itemRenderer;
+    private final ItemModelResolver itemModelResolver;
+    private final ItemStackRenderState reusableItemState = new ItemStackRenderState();
 
-    public CultivationRenderFeature(RenderLayerParent<PlayerRenderState, PlayerModel> renderer, ItemRenderer itemRenderer) {
+    public CultivationRenderFeature(RenderLayerParent<AvatarRenderState, PlayerModel> renderer, ItemModelResolver itemModelResolver) {
         super(renderer);
-        this.itemRenderer = itemRenderer;
+        this.itemModelResolver = itemModelResolver;
     }
 
     @Override
-    public void render(
+    public void submit(
         PoseStack poseStack,
-        MultiBufferSource bufferSource,
+        SubmitNodeCollector submitNodeCollector,
         int packedLight,
-        PlayerRenderState state,
+        AvatarRenderState state,
         float netHeadYaw,
         float headPitch
     ) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        Player player = mc.level.getPlayerByUUID(state.uuid);
-        if (player == null || player.isInvisible()) return;
+        Entity entity = mc.level.getEntity(state.id);
+        if (!(entity instanceof Player player) || player.isInvisible()) return;
 
         CultivationData data = CultivationManager.getClientData(player.getUUID(), player == mc.player);
         ModConfig cfg = ModConfig.get();
 
         SwordType sword = data.getActiveSword();
         ItemStack swordStack = new ItemStack(ModItems.SWORD_ITEMS.get(sword));
+        this.itemModelResolver.updateForTopItem(
+            this.reusableItemState, swordStack, ItemDisplayContext.FIXED, mc.level, player, 0
+        );
         float time = state.ageInTicks;
 
-        // 1. Render Riding Sword beneath the player's feet
         if (data.isSwordRiding()) {
-            renderRidingSword(poseStack, bufferSource, swordStack, data, time);
+            submitRidingSword(poseStack, submitNodeCollector, data, time);
         }
 
-        // 2. Render Orbiting Floating Swords (1, 2, 4, 6, or 8 swords)
         if (data.areSwordsSummoned() && cfg.enableSwordOrbit) {
-            renderOrbitingSwords(poseStack, bufferSource, swordStack, data, cfg, time);
+            submitOrbitingSwords(poseStack, submitNodeCollector, data, cfg, time);
         }
 
-        // 3. Render Sword Shield rotating protective blades & rune ring
         if (data.isSwordShieldActive()) {
-            renderSwordShield(poseStack, bufferSource, swordStack, sword, time);
+            submitSwordShield(poseStack, submitNodeCollector, time);
         }
 
-        // 4. Render Sword Domain spiritual magic circle
         if (data.isSwordDomainActive()) {
-            renderSwordDomain(poseStack, bufferSource, sword, time);
+            submitSwordDomain(poseStack, submitNodeCollector, sword, time);
         }
     }
 
-    private void renderRidingSword(
+    private void submitRidingSword(
         PoseStack poseStack,
-        MultiBufferSource bufferSource,
-        ItemStack swordStack,
+        SubmitNodeCollector submitNodeCollector,
         CultivationData data,
         float time
     ) {
         poseStack.pushPose();
-        // Position beneath player boots
         float hoverBob = Mth.sin(time * 0.18f) * 0.03f;
         poseStack.translate(0.0, 1.48 + hoverBob, 0.0);
 
-        // Bank and pitch smoothly with player's sword flight trajectory
         poseStack.mulPose(Axis.ZP.rotationDegrees(data.getFlightRoll()));
         poseStack.mulPose(Axis.XP.rotationDegrees(data.getFlightPitch()));
 
-        // Lay the Chinese Jian sword flat horizontally pointing forward
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
         poseStack.mulPose(Axis.ZP.rotationDegrees(-45.0f));
         poseStack.scale(1.65f, 1.65f, 1.65f);
 
-        this.itemRenderer.renderStatic(
-            swordStack,
-            ItemDisplayContext.FIXED,
-            LightTexture.FULL_BRIGHT,
-            OverlayTexture.NO_OVERLAY,
-            poseStack,
-            bufferSource,
-            null,
-            0
+        this.reusableItemState.submit(
+            poseStack, submitNodeCollector, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0
         );
         poseStack.popPose();
     }
 
-    private void renderOrbitingSwords(
+    private void submitOrbitingSwords(
         PoseStack poseStack,
-        MultiBufferSource bufferSource,
-        ItemStack swordStack,
+        SubmitNodeCollector submitNodeCollector,
         CultivationData data,
         ModConfig cfg,
         float time
     ) {
         int count = Math.min(data.getSwordCount(), cfg.maxFloatingSwords);
-        // Reserve 1 sword underneath feet if riding and count > 1
         int orbitCount = (data.isSwordRiding() && count > 1) ? count - 1 : count;
 
         float summonProgress = data.getSummonAnimationTicks() > 0
@@ -144,7 +132,6 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
 
             switch (formation) {
                 case LOTUS_HALO -> {
-                    // Floating vertical halo behind the cultivator's back
                     float haloRadius = 0.78f + (orbitCount * 0.04f);
                     float ox = Mth.cos(baseAngle) * haloRadius;
                     float oy = 0.42f + Mth.sin(baseAngle) * haloRadius + floatWave;
@@ -154,7 +141,6 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
                     poseStack.mulPose(Axis.XP.rotationDegrees(15.0f));
                 }
                 case BIG_DIPPER -> {
-                    // Constellation arc behind shoulders
                     float spread = (i - (orbitCount - 1) * 0.5f) * 0.34f;
                     float arcY = 0.35f + Math.abs(spread) * 0.35f + floatWave;
                     float arcZ = 0.45f + Math.abs(spread) * 0.18f;
@@ -163,7 +149,6 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
                     poseStack.mulPose(Axis.XP.rotationDegrees(12.0f));
                 }
                 case SWORD_WINGS -> {
-                    // Symmetrical feathered sword wings on left and right back
                     boolean rightWing = (i % 2 == 0);
                     int wingTier = i / 2;
                     float sign = rightWing ? -1.0f : 1.0f;
@@ -175,7 +160,6 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
                     poseStack.mulPose(Axis.YP.rotationDegrees(sign * 18.0f));
                 }
                 case GUARDIAN_SPHERE -> {
-                    // 360-degree protective ring orbiting around waist/chest
                     float ox = Mth.cos(baseAngle) * radius;
                     float oz = Mth.sin(baseAngle) * radius;
                     poseStack.translate(ox, 0.55f + floatWave, oz);
@@ -183,7 +167,6 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
                     poseStack.mulPose(Axis.XP.rotationDegrees(22.0f));
                 }
                 case HEAVENLY_ARRAY -> {
-                    // Counter-rotating Taiji wheel behind back
                     float dir = (i % 2 == 0) ? 1.0f : -1.0f;
                     float wheelAngle = (fraction * Mth.TWO_PI) + (time * speed * dir);
                     float r = (i % 2 == 0) ? 0.92f : 0.58f;
@@ -192,29 +175,19 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
                 }
             }
 
-            // Orient sword blade tip upward (+45 deg compensates diagonal item sprite)
             poseStack.mulPose(Axis.ZP.rotationDegrees(-45.0f));
             poseStack.scale(scale, scale, scale);
 
-            this.itemRenderer.renderStatic(
-                swordStack,
-                ItemDisplayContext.FIXED,
-                LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                poseStack,
-                bufferSource,
-                null,
-                i
+            this.reusableItemState.submit(
+                poseStack, submitNodeCollector, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0
             );
             poseStack.popPose();
         }
     }
 
-    private void renderSwordShield(
+    private void submitSwordShield(
         PoseStack poseStack,
-        MultiBufferSource bufferSource,
-        ItemStack swordStack,
-        SwordType sword,
+        SubmitNodeCollector submitNodeCollector,
         float time
     ) {
         int shieldBlades = 6;
@@ -227,48 +200,40 @@ public class CultivationRenderFeature extends RenderLayer<PlayerRenderState, Pla
             poseStack.mulPose(Axis.ZP.rotationDegrees(-45.0f));
             poseStack.scale(0.85f, 0.85f, 0.85f);
 
-            this.itemRenderer.renderStatic(
-                swordStack,
-                ItemDisplayContext.FIXED,
-                LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                poseStack,
-                bufferSource,
-                null,
-                100 + i
+            this.reusableItemState.submit(
+                poseStack, submitNodeCollector, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0
             );
             poseStack.popPose();
         }
     }
 
-    private void renderSwordDomain(
+    private void submitSwordDomain(
         PoseStack poseStack,
-        MultiBufferSource bufferSource,
+        SubmitNodeCollector submitNodeCollector,
         SwordType sword,
         float time
     ) {
         poseStack.pushPose();
-        // Ground-level spiritual magic circle beneath the cultivator
         poseStack.translate(0.0, 1.46, 0.0);
         poseStack.mulPose(Axis.YP.rotationDegrees(time * 1.4f));
 
         float radius = 6.5f;
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(DOMAIN_CIRCLE_TEX));
-        Matrix4f mat = poseStack.last().pose();
-
         float r = sword.primaryRed();
         float g = sword.primaryGreen();
         float b = sword.primaryBlue();
         float alpha = 0.72f;
 
-        consumer.addVertex(mat, -radius, 0.0f, -radius).setColor(r, g, b, alpha).setUv(0.0f, 0.0f)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0.0f, 1.0f, 0.0f);
-        consumer.addVertex(mat, -radius, 0.0f, radius).setColor(r, g, b, alpha).setUv(0.0f, 1.0f)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0.0f, 1.0f, 0.0f);
-        consumer.addVertex(mat, radius, 0.0f, radius).setColor(r, g, b, alpha).setUv(1.0f, 1.0f)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0.0f, 1.0f, 0.0f);
-        consumer.addVertex(mat, radius, 0.0f, -radius).setColor(r, g, b, alpha).setUv(1.0f, 0.0f)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0.0f, 1.0f, 0.0f);
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderType.entityTranslucentEmissive(DOMAIN_CIRCLE_TEX), (pose, consumer) -> {
+            Matrix4f mat = pose.pose();
+            consumer.addVertex(mat, -radius, 0.0f, -radius).setColor(r, g, b, alpha).setUv(0.0f, 0.0f)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0f, 1.0f, 0.0f);
+            consumer.addVertex(mat, -radius, 0.0f, radius).setColor(r, g, b, alpha).setUv(0.0f, 1.0f)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0f, 1.0f, 0.0f);
+            consumer.addVertex(mat, radius, 0.0f, radius).setColor(r, g, b, alpha).setUv(1.0f, 1.0f)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0f, 1.0f, 0.0f);
+            consumer.addVertex(mat, radius, 0.0f, -radius).setColor(r, g, b, alpha).setUv(1.0f, 0.0f)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0f, 1.0f, 0.0f);
+        });
 
         poseStack.popPose();
     }

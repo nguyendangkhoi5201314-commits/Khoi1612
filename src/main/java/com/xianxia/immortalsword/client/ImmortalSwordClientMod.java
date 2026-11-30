@@ -16,7 +16,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.EntityType;
 
 public class ImmortalSwordClientMod implements ClientModInitializer {
 
@@ -24,21 +27,20 @@ public class ImmortalSwordClientMod implements ClientModInitializer {
     public void onInitializeClient() {
         ModKeybindings.register();
 
-        // Register custom entity renderers
         EntityRendererRegistry.register(ModEntities.FLYING_SWORD, FlyingSwordEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.SWORD_PROJECTILE, SwordProjectileEntityRenderer::new);
 
-        // Attach 3D orbiting swords, sword mount, sword shield & domain renderer to all players (SP + MP)
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
-            if (entityRenderer instanceof PlayerRenderer playerRenderer) {
-                registrationHelper.register(new CultivationRenderFeature(playerRenderer, context.getItemRenderer()));
+            if (entityType == EntityType.PLAYER && entityRenderer.getModel() instanceof PlayerModel) {
+                @SuppressWarnings("unchecked")
+                RenderLayerParent<AvatarRenderState, PlayerModel> parent =
+                    (RenderLayerParent<AvatarRenderState, PlayerModel>) entityRenderer;
+                registrationHelper.register(new CultivationRenderFeature(parent, context.getItemModelResolver()));
             }
         });
 
-        // Register Cultivation Qi & Skill HUD
         HudRenderCallback.EVENT.register(CultivationHudOverlay::render);
 
-        // Receive server synchronization packets for local and remote players
         ClientPlayNetworking.registerGlobalReceiver(CultivationSyncS2CPayload.TYPE, (payload, context) -> {
             context.client().execute(() -> {
                 var mc = context.client();
@@ -48,7 +50,6 @@ public class ImmortalSwordClientMod implements ClientModInitializer {
             });
         });
 
-        // Client tick for keybindings, smooth local timers, and optimized particles
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ModKeybindings.tick(client);
             if (client.level != null && client.player != null && !client.isPaused()) {
