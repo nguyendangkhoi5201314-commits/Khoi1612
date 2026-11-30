@@ -1,5 +1,6 @@
 package com.xianxia.immortalsword.client;
 
+import com.xianxia.immortalsword.ImmortalSwordMod;
 import com.xianxia.immortalsword.client.gui.CultivationHudOverlay;
 import com.xianxia.immortalsword.client.input.ModKeybindings;
 import com.xianxia.immortalsword.client.particle.SpiritualParticleSpawner;
@@ -14,8 +15,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -39,7 +40,7 @@ public class ImmortalSwordClientMod implements ClientModInitializer {
             }
         });
 
-        HudRenderCallback.EVENT.register(CultivationHudOverlay::render);
+        HudElementRegistry.addLast(ImmortalSwordMod.id("cultivation_hud"), CultivationHudOverlay::render);
 
         ClientPlayNetworking.registerGlobalReceiver(CultivationSyncS2CPayload.TYPE, (payload, context) -> {
             context.client().execute(() -> {

@@ -15,9 +15,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class ImmortalSwordItem extends Item {
     private final SwordType swordType;
@@ -36,7 +37,6 @@ public class ImmortalSwordItem extends Item {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             CultivationData data = CultivationManager.getServerData(serverPlayer.getUUID());
             if (serverPlayer.isShiftKeyDown()) {
-                // Sneak + Right-click attunes this immortal sword and summons/toggles array
                 data.setActiveSword(swordType);
                 data.setSwordsSummoned(true);
                 level.playSound(null, serverPlayer.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 1.6f);
@@ -46,7 +46,6 @@ public class ImmortalSwordItem extends Item {
                 );
                 ModNetworking.syncToTrackingAndSelf(serverPlayer, data);
             } else {
-                // Standard Right-click binds sword if needed and unleashes Sword Qi
                 if (data.getActiveSword() != swordType) {
                     data.setActiveSword(swordType);
                     ModNetworking.syncToTrackingAndSelf(serverPlayer, data);
@@ -58,11 +57,17 @@ public class ImmortalSwordItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Grade: Immortal Spirit Artifact").withColor(swordType.getSecondaryColor()));
-        tooltip.add(Component.literal("Sword Power: " + String.format("%.1f", swordType.getBaseDamage())).withColor(0xE9ECEF));
-        tooltip.add(Component.literal("Flight Speed: " + (int) (swordType.getFlightSpeedMultiplier() * 100) + "%").withColor(0x90E0EF));
-        tooltip.add(Component.literal("Right-Click: Unleash Sword Qi").withColor(0xADB5BD));
-        tooltip.add(Component.literal("Sneak + Right-Click: Attune & Summon Array").withColor(0xFFD166));
+    public void appendHoverText(
+        ItemStack stack,
+        Item.TooltipContext context,
+        TooltipDisplay display,
+        Consumer<Component> tooltipAdder,
+        TooltipFlag flag
+    ) {
+        tooltipAdder.accept(Component.literal("Grade: Immortal Spirit Artifact").withColor(swordType.getSecondaryColor()));
+        tooltipAdder.accept(Component.literal("Sword Power: " + String.format("%.1f", swordType.getBaseDamage())).withColor(0xE9ECEF));
+        tooltipAdder.accept(Component.literal("Flight Speed: " + (int) (swordType.getFlightSpeedMultiplier() * 100) + "%").withColor(0x90E0EF));
+        tooltipAdder.accept(Component.literal("Right-Click: Unleash Sword Qi").withColor(0xADB5BD));
+        tooltipAdder.accept(Component.literal("Sneak + Right-Click: Attune & Summon Array").withColor(0xFFD166));
     }
 }

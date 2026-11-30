@@ -18,21 +18,57 @@ repositories {
     mavenCentral()
 }
 
+def resolveLatestFabricApi = { String mcVer, String fallback ->
+    try {
+        def xml = new URL("https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml").getText("UTF-8")
+        def matcher = (xml =~ /<version>([^<]+\+${java.util.regex.Pattern.quote(mcVer)})<\/version>/)
+        def latest = null
+        while (matcher.find()) {
+            latest = matcher.group(1)
+        }
+        if (latest != null) {
+            println("Resolved Fabric API for ${mcVer}: ${latest}")
+            return latest
+        }
+    } catch (Exception e) {
+        println("Could not query Fabric API maven-metadata.xml: ${e.message}")
+    }
+    return fallback
+}
+
+def resolveLatestFabricLoader = { String fallback ->
+    try {
+        def xml = new URL("https://maven.fabricmc.net/net/fabricmc/fabric-loader/maven-metadata.xml").getText("UTF-8")
+        def matcher = (xml =~ /<release>([^<]+)<\/release>/)
+        if (matcher.find()) {
+            def latest = matcher.group(1)
+            println("Resolved Fabric Loader: ${latest}")
+            return latest
+        }
+    } catch (Exception e) {
+        println("Could not query Fabric Loader maven-metadata.xml: ${e.message}")
+    }
+    return fallback
+}
+
+def resolvedLoader = resolveLatestFabricLoader(project.loader_version.toString())
+def resolvedFabricApi = resolveLatestFabricApi(project.minecraft_version.toString(), project.fabric_version.toString())
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc:fabric-loader:${resolvedLoader}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${resolvedFabricApi}"
 }
 
 processResources {
     inputs.property "version", project.version
     inputs.property "minecraft_version", project.minecraft_version
-    inputs.property "loader_version", project.loader_version
+    inputs.property "loader_version", resolvedLoader
 
     filesMatching("fabric.mod.json") {
         expand "version": project.version,
                "minecraft_version": project.minecraft_version,
-               "loader_version": project.loader_version
+               "loader_version": resolvedLoader
     }
 }
 

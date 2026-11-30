@@ -3,7 +3,7 @@ package com.xianxia.immortalsword.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.xianxia.immortalsword.config.ModConfig;
 import com.xianxia.immortalsword.cultivation.SwordType;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -30,7 +30,7 @@ public class SwordTrailRenderer {
         float r1 = sword.primaryRed(), g1 = sword.primaryGreen(), b1 = sword.primaryBlue();
         float r2 = sword.secondaryRed(), g2 = sword.secondaryGreen(), b2 = sword.secondaryBlue();
 
-        submitNodeCollector.submitCustomGeometry(poseStack, RenderType.debugQuads(), (pose, consumer) -> {
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
             Matrix4f matrix = pose.pose();
             Vec3 prev = points.get(0).subtract(cameraRelativeOrigin);
 

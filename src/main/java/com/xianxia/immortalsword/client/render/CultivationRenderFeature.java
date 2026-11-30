@@ -12,7 +12,7 @@ import com.xianxia.immortalsword.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -223,7 +223,7 @@ public class CultivationRenderFeature extends RenderLayer<AvatarRenderState, Pla
         float b = sword.primaryBlue();
         float alpha = 0.72f;
 
-        submitNodeCollector.submitCustomGeometry(poseStack, RenderType.entityTranslucentEmissive(DOMAIN_CIRCLE_TEX), (pose, consumer) -> {
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(DOMAIN_CIRCLE_TEX), (pose, consumer) -> {
             Matrix4f mat = pose.pose();
             consumer.addVertex(mat, -radius, 0.0f, -radius).setColor(r, g, b, alpha).setUv(0.0f, 0.0f)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0f, 1.0f, 0.0f);

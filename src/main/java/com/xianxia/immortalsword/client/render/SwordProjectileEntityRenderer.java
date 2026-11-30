@@ -7,7 +7,7 @@ import com.xianxia.immortalsword.cultivation.SkillType;
 import com.xianxia.immortalsword.cultivation.SwordType;
 import com.xianxia.immortalsword.entity.SwordProjectileEntity;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -68,7 +68,7 @@ public class SwordProjectileEntityRenderer extends EntityRenderer<SwordProjectil
         float r1 = sword.primaryRed(), g1 = sword.primaryGreen(), b1 = sword.primaryBlue();
         float r2 = sword.secondaryRed(), g2 = sword.secondaryGreen(), b2 = sword.secondaryBlue();
 
-        submitNodeCollector.submitCustomGeometry(poseStack, RenderType.debugQuads(), (pose, consumer) -> {
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
             Matrix4f mat = pose.pose();
             consumer.addVertex(mat, 0.0f, 0.0f, 1.4f).setColor(1.0f, 1.0f, 1.0f, 0.95f);
             consumer.addVertex(mat, -0.45f, 0.0f, 0.0f).setColor(r1, g1, b1, 0.8f);
@@ -81,7 +81,7 @@ public class SwordProjectileEntityRenderer extends EntityRenderer<SwordProjectil
         float r1 = sword.primaryRed(), g1 = sword.primaryGreen(), b1 = sword.primaryBlue();
         float r2 = sword.secondaryRed(), g2 = sword.secondaryGreen(), b2 = sword.secondaryBlue();
 
-        submitNodeCollector.submitCustomGeometry(poseStack, RenderType.debugQuads(), (pose, consumer) -> {
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
             Matrix4f mat = pose.pose();
             int segments = 10;
             float radius = 2.2f;
@@ -113,7 +113,7 @@ public class SwordProjectileEntityRenderer extends EntityRenderer<SwordProjectil
         float h = 1.6f * pulse;
         float r = sword.primaryRed(), g = sword.primaryGreen(), b = sword.primaryBlue();
 
-        submitNodeCollector.submitCustomGeometry(poseStack, RenderType.entityTranslucentEmissive(RIFT_TEX), (pose, consumer) -> {
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(RIFT_TEX), (pose, consumer) -> {
             Matrix4f mat = pose.pose();
             consumer.addVertex(mat, -w, -h, 0.0f).setColor(r, g, b, 0.95f).setUv(0.0f, 1.0f)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0f, 0.0f, 1.0f);
